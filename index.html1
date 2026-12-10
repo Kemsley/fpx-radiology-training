@@ -295,27 +295,13 @@
   @media (max-width: 780px) {
     .grid, .choice-grid, .compare-box { grid-template-columns: 1fr; }
   }
-
-  :root{--bg:#edf2f0;--surface:#fff;--ink:#182b28;--ink-muted:#475f58;--brand:#14644f;--border:#cfdad5}
-  header{background:#12382f;padding:23px max(24px,calc((100vw - 1160px)/2));border-bottom:3px solid #81a496}
-  h1{font-size:clamp(28px,4vw,42px);letter-spacing:-.04em;margin:4px 0 6px}
-  main{max-width:1208px;padding-top:18px}
-  nav{padding-bottom:14px;border-bottom:1px solid var(--border)}
-  .panel{border-radius:10px;box-shadow:0 2px 6px #183a3010}
-  .choice-btn{min-height:64px}
-  .principle summary{cursor:pointer;font-weight:700}
-  .fpx-results{margin:14px 0;display:grid;gap:12px}
-  .fpx-stage{border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:8px;padding:12px;background:#f5f8f6}
-  .fpx-stage h4,.fpx-stage dl{margin:0}
-  .fpx-stage dt{font-weight:700;margin-top:8px}
-  .fpx-stage dd{margin:0}
 </style>
 </head>
 <body>
 <header>
   <strong>FPX</strong>
   <h1>Radiology training</h1>
-  <p>A teaching exercise in Shay Lenehan Kemsley’s First Principle of Representational Dependency.</p>
+  <p>Record an imaging judgment. Review the clinical context. See what changed and why.</p>
 </header>
 
 <main>
@@ -327,10 +313,6 @@
   </nav>
   <div id="status" class="status-bar" role="status"></div>
   <section id="app"></section>
-  <details class="panel principle"><summary>First Principle of Representational Dependency</summary>
-    <ol><li>The Actor acts on the Representation.</li><li>The Representation is derived from the Data.</li><li>The Data truthfully represent Operational Reality relevant to the Purpose Intended.</li></ol>
-    <p>The resident’s purpose is to decide whether to record the marked feature as abnormal. Enter the evidence you relied on at each stage. The outcome traces it to the image observation or case notes and compares your call with the educator’s evidence-specific reference.</p>
-  </details>
 </main>
 
 <footer>
@@ -352,12 +334,9 @@ function createInitialCase() {
     subtitle: "Fictional chest teaching case",
     modality: "Chest Radiograph (PA)",
     imageDataUrl: "xray_chest.png",
-    clinicalContext: "Fictional case notes. The technologist recorded an external positioning marker at A. A repeat view after removal of the marker showed that the ring was no longer visible.",
+    clinicalContext: "29-year-old asymptomatic aviation applicant undergoing routine pre-employment screening chest radiograph. No cough, fever, weight loss, smoking history, or prior thoracic surgery.",
     referenceClassification: "Normal variant",
-    imageEvidence: "The initial image shows a ring at A.",
-    imageSupportedCall: "Uncertain",
-    contextEvidence: "The ring disappeared on repeat imaging after the documented external marker was removed.",
-    teachingPoint: "The initial image establishes the visible ring. The fictional repeat-view notes support classifying it as an external artefact. Normal variant is the exercise’s non-pathological option."
+    teachingPoint: "Composite 'ring shadows' in the upper/perihilar chest frequently represent normal anatomical superimposition—such as an end-on anterior/posterior rib junction or orthograde vessel—rather than a true cavitary lesion. Confirming asymptomatic screening context prevents unnecessary CT radiation."
   };
 }
 
@@ -404,18 +383,13 @@ function loadCase(caseObj, statusMsg) {
     imageDataUrl: caseObj.imageDataUrl || caseObj.image || "",
     clinicalContext: caseObj.clinicalContext || "No clinical history provided.",
     referenceClassification: caseObj.referenceClassification || "",
-    teachingPoint: caseObj.teachingPoint || "",
-    imageEvidence: caseObj.imageEvidence || "",
-    imageSupportedCall: caseObj.imageSupportedCall || "",
-    contextEvidence: caseObj.contextEvidence || ""
+    teachingPoint: caseObj.teachingPoint || ""
   };
   state.imageMissing = !state.currentCase.imageDataUrl;
   state.mode = "review";
   state.step = 1;
   state.blindChoice = "";
   state.blindNotes = "";
-  state.blindEvidence = "";
-  state.finalEvidence = "";
   state.finalChoice = "";
   state.shiftReason = "";
   resetViewer();
@@ -517,50 +491,15 @@ function renderViewerColumn() {
   `;
 }
 
-function evidenceField(caseData, stage, selected) {
-  const option = (value, label) => label ? `<option value="${value}" ${selected === value ? "selected" : ""}>${escapeHtml(label)}</option>` : "";
-  return `<label class="field">Evidence you relied on
-    <select id="evidence-${stage}">
-      <option value="">No evidence selected</option>
-      ${option("image", caseData.imageEvidence)}
-      ${stage === "final" ? option("context", caseData.contextEvidence) : ""}
-    </select>
-  </label>`;
-}
-
-function assessCall(caseData, call, source, stage) {
-  const imageSelected = source === "image";
-  const contextSelected = source === "context" && stage === "final";
-  const fact = imageSelected ? caseData.imageEvidence : contextSelected ? caseData.contextEvidence : "";
-  const reference = imageSelected ? caseData.imageSupportedCall : contextSelected ? caseData.referenceClassification : "";
-  const mapped = CLASSIFICATIONS.some(option => option.value === reference);
-  const c3 = !fact || !mapped ? "Unresolved. No evidence-specific teaching reference is available for this call."
-    : call === reference ? `Supported. The teaching reference supports “${call}” from the selected evidence.`
-    : `The selected evidence supports “${reference}”. It leaves your call of “${call}” unresolved.`;
-  return {
-    reliance: fact ? "The resident selected this as the evidence they relied on." : "Unresolved. No available evidence was recorded as the basis of the call.",
-    derivation: fact ? `${imageSelected ? "Initial image observation" : "Case notes available after the blind read"}: ${fact}` : "Unresolved. No source can be traced at this stage.",
-    correspondence: c3
-  };
-}
-
-function renderFpxStage(title, result) {
-  return `<section class="fpx-stage"><h4>${title}</h4><dl>
-    <dt>C1 · Reliance reported by the resident</dt><dd>${escapeHtml(result.reliance)}</dd>
-    <dt>C2 · Derivation from case data</dt><dd>${escapeHtml(result.derivation)}</dd>
-    <dt>C3 · Evidence relevant to the intended judgment</dt><dd>${escapeHtml(result.correspondence)}</dd>
-  </dl></section>`;
-}
-
 function renderWorkflowColumn() {
   const c = state.currentCase;
   const s = state.step;
 
   const stepHeader = `
     <div class="steps">
-      <div class="step-pill ${s === 1 ? "active" : "done"}">1. Blind read</div>
-      <div class="step-pill ${s === 2 ? "active" : (s > 2 ? "done" : "")}">2. Clinical context</div>
-      <div class="step-pill ${s === 3 ? "active" : ""}">3. Outcome</div>
+      <button type="button" class="step-pill ${s === 1 ? "active" : "done"}" data-review-step="1" ${s === 1 ? 'aria-current="step"' : ""}>1. Blind read</button>
+      <button type="button" class="step-pill ${s === 2 ? "active" : (s > 2 ? "done" : "")}" data-review-step="2" ${s === 2 ? 'aria-current="step"' : ""} ${!state.blindChoice ? "disabled" : ""}>2. Clinical context</button>
+      <button type="button" class="step-pill ${s === 3 ? "active" : ""}" data-review-step="3" ${s === 3 ? 'aria-current="step"' : ""} ${!state.finalChoice ? "disabled" : ""}>3. Outcome</button>
     </div>
   `;
 
@@ -582,7 +521,6 @@ function renderWorkflowColumn() {
         <label class="field">Key imaging observations &amp; reasoning
           <textarea id="blind-notes" placeholder="Describe any opacity, anatomical location, margins, or differential considerations...">${escapeHtml(state.blindNotes)}</textarea>
         </label>
-        ${evidenceField(c, "blind", state.blindEvidence)}
         <button type="button" id="btn-lock-blind" ${!state.blindChoice ? "disabled" : ""}>Lock judgment &amp; reveal context</button>
       </div>
     `;
@@ -606,7 +544,6 @@ function renderWorkflowColumn() {
         <label class="field">What changed and why? (or why your judgment stayed the same)
           <textarea id="shift-reason" placeholder="Explain how the clinical history confirmed, narrowed, or changed your interpretation...">${escapeHtml(state.shiftReason)}</textarea>
         </label>
-        ${evidenceField(c, "final", state.finalEvidence)}
         <div class="control-row">
           <button type="button" id="btn-finish-review" ${!state.finalChoice ? "disabled" : ""}>Complete &amp; view outcome</button>
           <button type="button" class="secondary" id="btn-back-step1">Back</button>
@@ -633,12 +570,6 @@ function renderWorkflowColumn() {
         </div>
       </div>
       <div class="callout"><strong>Your reflection:</strong>\n${escapeHtml(state.shiftReason || "No reflection entered.")}</div>
-      <h3>FPX evidence assessment</h3>
-      <div class="fpx-results">
-        ${renderFpxStage("Blind read", assessCall(c, state.blindChoice, state.blindEvidence, "blind"))}
-        ${renderFpxStage("Post-context read", assessCall(c, state.finalChoice, state.finalEvidence, "final"))}
-      </div>
-      <p class="muted">This assessment uses the selected evidence and the case author’s reference. The written reflection is recorded for discussion.</p>
       ${c.referenceClassification || c.teachingPoint ? `
         <div class="callout">
           ${c.referenceClassification ? `<strong>Author reference classification:</strong> ${escapeHtml(c.referenceClassification)}\n\n` : ""}
@@ -686,9 +617,6 @@ function renderAuthorView() {
           <label class="field">Reference classification (optional, shown in Step 3)
             <select id="auth-ref">${refOptions}</select>
           </label>
-          <label class="field">FPX image observation<input id="auth-image-evidence" value="${escapeHtml(d.imageEvidence || "")}"></label>
-          <label class="field">Call supported by the image observation<select id="auth-image-call">${["", ...CLASSIFICATIONS.map(c => c.value)].map(value => `<option value="${value}" ${d.imageSupportedCall === value ? "selected" : ""}>${value || "Unspecified"}</option>`).join("")}</select></label>
-          <label class="field">Additional evidence supporting the reference call<input id="auth-context-evidence" value="${escapeHtml(d.contextEvidence || "")}"></label>
           <label class="field">Teaching point / debrief note (shown in Step 3)
             <textarea id="auth-teaching" placeholder="Key takeaway, pitfall, or anatomical correlation...">${escapeHtml(d.teachingPoint)}</textarea>
           </label>
@@ -706,9 +634,6 @@ function renderAuthorView() {
   document.getElementById("auth-modality").addEventListener("input", e => { d.modality = e.target.value; });
   document.getElementById("auth-context").addEventListener("input", e => { d.clinicalContext = e.target.value; });
   document.getElementById("auth-ref").addEventListener("change", e => { d.referenceClassification = e.target.value; });
-  for (const [id, field] of [["auth-image-evidence","imageEvidence"],["auth-image-call","imageSupportedCall"],["auth-context-evidence","contextEvidence"]]) {
-    document.getElementById(id).addEventListener("input", e => { d[field] = e.target.value; });
-  }
   document.getElementById("auth-teaching").addEventListener("input", e => { d.teachingPoint = e.target.value; });
 
   document.getElementById("auth-image").addEventListener("change", e => {
@@ -738,10 +663,7 @@ function renderAuthorView() {
       imageDataUrl: d.imageDataUrl,
       clinicalContext: d.clinicalContext || "No clinical history provided.",
       referenceClassification: d.referenceClassification,
-      teachingPoint: d.teachingPoint,
-      imageEvidence: d.imageEvidence || "",
-      imageSupportedCall: d.imageSupportedCall || "",
-      contextEvidence: d.contextEvidence || ""
+      teachingPoint: d.teachingPoint
     };
     downloadJson(`${slug || "fpx-case"}.json`, payload);
     setStatus("Downloaded portable .json case file.");
@@ -752,7 +674,11 @@ function attachImageSwapHandler(file) {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
-    loadCase({imageDataUrl: reader.result, title: "New image review"}, "Image replaced. Create a teaching case to add matching context and an FPX reference.");
+    state.currentCase.imageDataUrl = reader.result;
+    state.imageMissing = false;
+    resetViewer();
+    setStatus(`Loaded "${file.name}".`);
+    render();
   };
   reader.readAsDataURL(file);
 }
@@ -842,26 +768,38 @@ function render() {
 
   document.querySelectorAll("[data-blind]").forEach(btn => {
     btn.addEventListener("click", () => {
-      state.blindChoice = btn.getAttribute("data-blind");
+      const choice = btn.getAttribute("data-blind");
+      if (choice !== state.blindChoice) {
+        state.blindChoice = choice;
+        state.finalChoice = "";
+        state.shiftReason = "";
+      }
       render();
     });
   });
-
-  for (const [stage, field] of [["blind","blindEvidence"],["final","finalEvidence"]]) {
-    document.getElementById("evidence-" + stage)?.addEventListener("change", e => { state[field] = e.target.value; });
-  }
 
   const blindNotesEl = document.getElementById("blind-notes");
   if (blindNotesEl) {
     blindNotesEl.addEventListener("input", e => { state.blindNotes = e.target.value; });
   }
 
+  function showReviewStep(step) {
+    if (step === 2 && !state.finalChoice) {
+      state.finalChoice = state.blindChoice;
+    }
+    state.step = step;
+    render();
+    document.querySelector('[aria-current="step"]').focus();
+  }
+
+  document.querySelectorAll("[data-review-step]").forEach(button => {
+    button.addEventListener("click", () => showReviewStep(Number(button.dataset.reviewStep)));
+  });
+
   const lockBtn = document.getElementById("btn-lock-blind");
   if (lockBtn) {
     lockBtn.addEventListener("click", () => {
-      state.finalChoice = state.blindChoice;
-      state.step = 2;
-      render();
+      showReviewStep(2);
     });
   }
 
@@ -880,16 +818,14 @@ function render() {
   const backBtn = document.getElementById("btn-back-step1");
   if (backBtn) {
     backBtn.addEventListener("click", () => {
-      state.step = 1;
-      render();
+      showReviewStep(1);
     });
   }
 
   const finishBtn = document.getElementById("btn-finish-review");
   if (finishBtn) {
     finishBtn.addEventListener("click", () => {
-      state.step = 3;
-      render();
+      showReviewStep(3);
     });
   }
 
@@ -899,8 +835,6 @@ function render() {
       state.step = 1;
       state.blindChoice = "";
       state.blindNotes = "";
-  state.blindEvidence = "";
-  state.finalEvidence = "";
       state.finalChoice = "";
       state.shiftReason = "";
       resetViewer();
@@ -920,13 +854,7 @@ function render() {
         blindNotes: state.blindNotes,
         postContextClassification: state.finalChoice,
         judgmentChanged: state.blindChoice !== state.finalChoice,
-        reflection: state.shiftReason,
-        blindEvidence: state.blindEvidence || "",
-        finalEvidence: state.finalEvidence || "",
-        fpx: {
-          blind: assessCall(state.currentCase, state.blindChoice, state.blindEvidence, "blind"),
-          final: assessCall(state.currentCase, state.finalChoice, state.finalEvidence, "final")
-        }
+        reflection: state.shiftReason
       };
       downloadJson(`fpx-session-${Date.now()}.json`, record);
       setStatus("Downloaded completed session record.");
