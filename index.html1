@@ -1,0 +1,970 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FPX | Radiology training</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<style>
+  :root {
+    --bg: #f6f5ee;
+    --surface: #ffffff;
+    --surface-soft: #f2f6f3;
+    --ink: #16342c;
+    --ink-muted: #4b665d;
+    --brand-dark: #083d30;
+    --brand: #09664d;
+    --brand-hover: #07523e;
+    --pill-bg: #e1ece5;
+    --pill-ink: #154936;
+    --border: #d6e1d9;
+    --warn-bg: #fcf4e4;
+    --warn-border: #e6cfa3;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.55 system-ui, -apple-system, sans-serif;
+  }
+  header {
+    background: var(--brand-dark);
+    color: #fff;
+    padding: 36px max(24px, calc((100vw - 1060px) / 2));
+  }
+  header strong {
+    letter-spacing: 0.08em;
+    font-size: 14px;
+    text-transform: uppercase;
+    color: #9ed4bd;
+  }
+  h1 {
+    font-size: clamp(32px, 6vw, 56px);
+    line-height: 1.05;
+    margin: 8px 0 12px;
+  }
+  header p {
+    margin: 0;
+    color: #d3e8dd;
+    max-width: 640px;
+  }
+  main {
+    max-width: 1108px;
+    margin: auto;
+    padding: 24px;
+  }
+  nav {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  button {
+    font: inherit;
+    font-weight: 650;
+    background: var(--brand);
+    color: #fff;
+    border: 0;
+    border-radius: 10px;
+    padding: 10px 16px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  button:hover:not(:disabled) {
+    background: var(--brand-hover);
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  button.secondary {
+    background: var(--pill-bg);
+    color: var(--pill-ink);
+  }
+  button.secondary:hover:not(:disabled) {
+    background: #d2e3d8;
+  }
+  nav button {
+    background: var(--pill-bg);
+    color: var(--pill-ink);
+  }
+  nav button[aria-pressed="true"] {
+    background: var(--brand);
+    color: #fff;
+  }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+    margin-bottom: 16px;
+    min-width: 0;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+    gap: 20px;
+    align-items: start;
+  }
+  h2, h3, p { margin-top: 0; }
+  .badge {
+    display: inline-block;
+    background: var(--pill-bg);
+    color: var(--pill-ink);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 4px 10px;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+  .case-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+  .muted { color: var(--ink-muted); font-size: 14px; }
+  .viewer-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background: #0d1513;
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    user-select: none;
+  }
+  .viewer-frame:active { cursor: grabbing; }
+  .viewer-frame img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    transform-origin: center center;
+    pointer-events: none;
+  }
+  .viewer-controls {
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .control-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 14px;
+  }
+  .control-row label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-weight: 600;
+    flex: 1;
+    min-width: 170px;
+  }
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--brand);
+    margin: 0;
+    padding: 0;
+  }
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .step-pill {
+    text-align: center;
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    background: var(--surface-soft);
+    color: var(--ink-muted);
+    border: 1px solid var(--border);
+  }
+  .step-pill.active {
+    background: var(--brand-dark);
+    color: #fff;
+    border-color: var(--brand-dark);
+  }
+  .step-pill.done {
+    background: var(--pill-bg);
+    color: var(--pill-ink);
+  }
+  .choice-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 10px 0 16px;
+  }
+  .choice-btn {
+    background: var(--surface);
+    color: var(--ink);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 10px;
+    text-align: center;
+  }
+  .choice-btn:hover {
+    background: var(--surface-soft);
+    border-color: var(--brand);
+  }
+  .choice-btn.selected {
+    background: var(--pill-bg);
+    border-color: var(--brand);
+    color: var(--brand-dark);
+  }
+  .choice-btn strong { display: block; font-size: 15px; }
+  .choice-btn span { display: block; font-size: 12px; font-weight: 400; color: var(--ink-muted); margin-top: 2px; }
+  label.field {
+    display: block;
+    font-weight: 650;
+    margin: 12px 0;
+  }
+  input[type="text"], input[type="file"], select, textarea {
+    display: block;
+    width: 100%;
+    font: inherit;
+    padding: 9px 10px;
+    border: 1px solid #9dafaa;
+    border-radius: 8px;
+    margin-top: 5px;
+    background: #fff;
+  }
+  textarea { min-height: 82px; resize: vertical; }
+  .callout {
+    background: #e8f2eb;
+    border: 1px solid #c3dccb;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    white-space: pre-wrap;
+  }
+  .callout.withheld {
+    background: var(--surface-soft);
+    border-style: dashed;
+    color: var(--ink-muted);
+  }
+  .compare-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 14px 0;
+  }
+  .compare-card {
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .upload-drop {
+    border: 2px dashed #9dafaa;
+    border-radius: 14px;
+    padding: 28px 20px;
+    text-align: center;
+    background: var(--surface-soft);
+    margin: 12px 0;
+  }
+  .status-bar {
+    font-size: 14px;
+    color: var(--ink-muted);
+    min-height: 22px;
+    margin-bottom: 10px;
+  }
+  footer {
+    padding: 0 24px 28px;
+    max-width: 1108px;
+    margin: auto;
+    font-size: 13px;
+    color: var(--ink-muted);
+  }
+  @media (max-width: 780px) {
+    .grid, .choice-grid, .compare-box { grid-template-columns: 1fr; }
+  }
+
+  :root{--bg:#edf2f0;--surface:#fff;--ink:#182b28;--ink-muted:#475f58;--brand:#14644f;--border:#cfdad5}
+  header{background:#12382f;padding:23px max(24px,calc((100vw - 1160px)/2));border-bottom:3px solid #81a496}
+  h1{font-size:clamp(28px,4vw,42px);letter-spacing:-.04em;margin:4px 0 6px}
+  main{max-width:1208px;padding-top:18px}
+  nav{padding-bottom:14px;border-bottom:1px solid var(--border)}
+  .panel{border-radius:10px;box-shadow:0 2px 6px #183a3010}
+  .choice-btn{min-height:64px}
+  .principle summary{cursor:pointer;font-weight:700}
+  .fpx-results{margin:14px 0;display:grid;gap:12px}
+  .fpx-stage{border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:8px;padding:12px;background:#f5f8f6}
+  .fpx-stage h4,.fpx-stage dl{margin:0}
+  .fpx-stage dt{font-weight:700;margin-top:8px}
+  .fpx-stage dd{margin:0}
+</style>
+</head>
+<body>
+<header>
+  <strong>FPX</strong>
+  <h1>Radiology training</h1>
+  <p>A teaching exercise in Shay Lenehan Kemsley’s First Principle of Representational Dependency.</p>
+</header>
+
+<main>
+  <nav aria-label="Training tools">
+    <button id="nav-review" aria-pressed="true">Review case</button>
+    <button id="nav-author" aria-pressed="false">Create teaching case</button>
+    <button id="nav-open" aria-pressed="false">Open case file (.json)</button>
+    <input hidden id="case-file-input" type="file" accept=".json,application/json">
+  </nav>
+  <div id="status" class="status-bar" role="status"></div>
+  <section id="app"></section>
+  <details class="panel principle"><summary>First Principle of Representational Dependency</summary>
+    <ol><li>The Actor acts on the Representation.</li><li>The Representation is derived from the Data.</li><li>The Data truthfully represent Operational Reality relevant to the Purpose Intended.</li></ol>
+    <p>The resident’s purpose is to decide whether to record the marked feature as abnormal. Enter the evidence you relied on at each stage. The outcome traces it to the image observation or case notes and compares your call with the educator’s evidence-specific reference.</p>
+  </details>
+</main>
+
+<footer>
+  Teaching preview. Use fictional or approved de-identified cases. Images, case files, and answers stay in this browser unless you download a file.
+</footer>
+
+<script>
+const CLASSIFICATIONS = [
+  { value: "Normal variant", sub: "Benign / artifact" },
+  { value: "Uncertain", sub: "Needs correlation" },
+  { value: "Abnormal", sub: "Pathology suspected" }
+];
+
+function createInitialCase() {
+  return {
+    schema: "fpx-radiology-case-v1",
+    id: "fpx-sample-case",
+    title: "The ring at A",
+    subtitle: "Fictional chest teaching case",
+    modality: "Chest Radiograph (PA)",
+    imageDataUrl: "xray_chest.png",
+    clinicalContext: "Fictional case notes. The technologist recorded an external positioning marker at A. A repeat view after removal of the marker showed that the ring was no longer visible.",
+    referenceClassification: "Normal variant",
+    imageEvidence: "The initial image shows a ring at A.",
+    imageSupportedCall: "Uncertain",
+    contextEvidence: "The ring disappeared on repeat imaging after the documented external marker was removed.",
+    teachingPoint: "The initial image establishes the visible ring. The fictional repeat-view notes support classifying it as an external artefact. Normal variant is the exercise’s non-pathological option."
+  };
+}
+
+const state = {
+  mode: "review",
+  currentCase: createInitialCase(),
+  imageMissing: false,
+  step: 1,
+  blindChoice: "",
+  blindNotes: "",
+  finalChoice: "",
+  shiftReason: "",
+  viewer: { brightness: 100, contrast: 100, invert: false, zoom: 1, panX: 0, panY: 0 },
+  authorDraft: {
+    title: "",
+    subtitle: "",
+    modality: "Chest Radiograph (PA)",
+    imageDataUrl: "",
+    clinicalContext: "",
+    referenceClassification: "Normal variant",
+    teachingPoint: ""
+  }
+};
+
+const appEl = document.getElementById("app");
+const statusEl = document.getElementById("status");
+const fileInputEl = document.getElementById("case-file-input");
+
+function setStatus(msg) {
+  statusEl.textContent = msg || "";
+}
+
+function resetViewer() {
+  state.viewer = { brightness: 100, contrast: 100, invert: false, zoom: 1, panX: 0, panY: 0 };
+}
+
+function loadCase(caseObj, statusMsg) {
+  state.currentCase = {
+    schema: "fpx-radiology-case-v1",
+    id: caseObj.id || "case-" + Date.now(),
+    title: caseObj.title || "Untitled teaching case",
+    subtitle: caseObj.subtitle || "Teaching case",
+    modality: caseObj.modality || "Radiograph",
+    imageDataUrl: caseObj.imageDataUrl || caseObj.image || "",
+    clinicalContext: caseObj.clinicalContext || "No clinical history provided.",
+    referenceClassification: caseObj.referenceClassification || "",
+    teachingPoint: caseObj.teachingPoint || "",
+    imageEvidence: caseObj.imageEvidence || "",
+    imageSupportedCall: caseObj.imageSupportedCall || "",
+    contextEvidence: caseObj.contextEvidence || ""
+  };
+  state.imageMissing = !state.currentCase.imageDataUrl;
+  state.mode = "review";
+  state.step = 1;
+  state.blindChoice = "";
+  state.blindNotes = "";
+  state.blindEvidence = "";
+  state.finalEvidence = "";
+  state.finalChoice = "";
+  state.shiftReason = "";
+  resetViewer();
+  setStatus(statusMsg || "");
+  render();
+}
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function downloadJson(filename, data) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function updateNavButtons() {
+  document.getElementById("nav-review").setAttribute("aria-pressed", String(state.mode === "review"));
+  document.getElementById("nav-author").setAttribute("aria-pressed", String(state.mode === "author"));
+  document.getElementById("nav-open").setAttribute("aria-pressed", "false");
+}
+
+function applyViewerTransform() {
+  const img = document.getElementById("radiograph-img");
+  if (!img) return;
+  const v = state.viewer;
+  img.style.filter = `brightness(${v.brightness}%) contrast(${v.contrast}%) invert(${v.invert ? 100 : 0}%)`;
+  img.style.transform = `translate(${v.panX}px, ${v.panY}px) scale(${v.zoom})`;
+}
+
+function renderViewerColumn() {
+  const c = state.currentCase;
+  const v = state.viewer;
+
+  if (state.imageMissing) {
+    return `
+      <div class="panel">
+        <div class="case-header">
+          <div>
+            <h2>${escapeHtml(c.title)}</h2>
+            <p class="muted">${escapeHtml(c.subtitle)}</p>
+          </div>
+          <span class="badge">${escapeHtml(c.modality)}</span>
+        </div>
+        <div class="upload-drop">
+          <p><strong>No image loaded yet</strong></p>
+          <p class="muted">Select an image from your computer to view it right now, or use <strong>Create teaching case</strong> to save a reusable case file.</p>
+          <input id="quick-img-input" type="file" accept="image/*">
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="panel">
+      <div class="case-header">
+        <div>
+          <h2>${escapeHtml(c.title)}</h2>
+          <p class="muted">${escapeHtml(c.subtitle)}</p>
+        </div>
+        <span class="badge">${escapeHtml(c.modality)}</span>
+      </div>
+      <div class="viewer-frame" id="viewer-frame" title="Drag to pan image">
+        <img id="radiograph-img" src="${escapeHtml(c.imageDataUrl)}" alt="${escapeHtml(c.title)}">
+      </div>
+      <div class="viewer-controls">
+        <div class="control-row">
+          <label>Brightness
+            <input id="ctrl-brightness" type="range" min="40" max="200" value="${v.brightness}">
+            <span id="val-brightness">${v.brightness}%</span>
+          </label>
+          <label>Contrast
+            <input id="ctrl-contrast" type="range" min="40" max="220" value="${v.contrast}">
+            <span id="val-contrast">${v.contrast}%</span>
+          </label>
+        </div>
+        <div class="control-row">
+          <button type="button" class="secondary" id="btn-invert">${v.invert ? "Normal grayscale" : "Invert grayscale"}</button>
+          <button type="button" class="secondary" id="btn-zoom-out">−</button>
+          <span id="val-zoom" class="muted">${Math.round(v.zoom * 100)}%</span>
+          <button type="button" class="secondary" id="btn-zoom-in">+</button>
+          <button type="button" class="secondary" id="btn-reset-view">Reset view</button>
+          <button type="button" class="secondary" id="btn-swap-img">Swap image</button>
+          <input hidden id="swap-img-input" type="file" accept="image/*">
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function evidenceField(caseData, stage, selected) {
+  const option = (value, label) => label ? `<option value="${value}" ${selected === value ? "selected" : ""}>${escapeHtml(label)}</option>` : "";
+  return `<label class="field">Evidence you relied on
+    <select id="evidence-${stage}">
+      <option value="">No evidence selected</option>
+      ${option("image", caseData.imageEvidence)}
+      ${stage === "final" ? option("context", caseData.contextEvidence) : ""}
+    </select>
+  </label>`;
+}
+
+function assessCall(caseData, call, source, stage) {
+  const imageSelected = source === "image";
+  const contextSelected = source === "context" && stage === "final";
+  const fact = imageSelected ? caseData.imageEvidence : contextSelected ? caseData.contextEvidence : "";
+  const reference = imageSelected ? caseData.imageSupportedCall : contextSelected ? caseData.referenceClassification : "";
+  const mapped = CLASSIFICATIONS.some(option => option.value === reference);
+  const c3 = !fact || !mapped ? "Unresolved. No evidence-specific teaching reference is available for this call."
+    : call === reference ? `Supported. The teaching reference supports “${call}” from the selected evidence.`
+    : `The selected evidence supports “${reference}”. It leaves your call of “${call}” unresolved.`;
+  return {
+    reliance: fact ? "The resident selected this as the evidence they relied on." : "Unresolved. No available evidence was recorded as the basis of the call.",
+    derivation: fact ? `${imageSelected ? "Initial image observation" : "Case notes available after the blind read"}: ${fact}` : "Unresolved. No source can be traced at this stage.",
+    correspondence: c3
+  };
+}
+
+function renderFpxStage(title, result) {
+  return `<section class="fpx-stage"><h4>${title}</h4><dl>
+    <dt>C1 · Reliance reported by the resident</dt><dd>${escapeHtml(result.reliance)}</dd>
+    <dt>C2 · Derivation from case data</dt><dd>${escapeHtml(result.derivation)}</dd>
+    <dt>C3 · Evidence relevant to the intended judgment</dt><dd>${escapeHtml(result.correspondence)}</dd>
+  </dl></section>`;
+}
+
+function renderWorkflowColumn() {
+  const c = state.currentCase;
+  const s = state.step;
+
+  const stepHeader = `
+    <div class="steps">
+      <div class="step-pill ${s === 1 ? "active" : "done"}">1. Blind read</div>
+      <div class="step-pill ${s === 2 ? "active" : (s > 2 ? "done" : "")}">2. Clinical context</div>
+      <div class="step-pill ${s === 3 ? "active" : ""}">3. Outcome</div>
+    </div>
+  `;
+
+  if (s === 1) {
+    const choicesHtml = CLASSIFICATIONS.map(opt => `
+      <button type="button" class="choice-btn ${state.blindChoice === opt.value ? "selected" : ""}" data-blind="${escapeHtml(opt.value)}">
+        <strong>${escapeHtml(opt.value)}</strong>
+        <span>${escapeHtml(opt.sub)}</span>
+      </button>
+    `).join("");
+
+    return `
+      <div class="panel">
+        ${stepHeader}
+        <h3>Step 1: Initial imaging judgment</h3>
+        <div class="callout withheld"><strong>Clinical history withheld:</strong> Assess the imaging findings purely on visual appearance before revealing the clinical context.</div>
+        <p><strong>Initial classification</strong></p>
+        <div class="choice-grid">${choicesHtml}</div>
+        <label class="field">Key imaging observations &amp; reasoning
+          <textarea id="blind-notes" placeholder="Describe any opacity, anatomical location, margins, or differential considerations...">${escapeHtml(state.blindNotes)}</textarea>
+        </label>
+        ${evidenceField(c, "blind", state.blindEvidence)}
+        <button type="button" id="btn-lock-blind" ${!state.blindChoice ? "disabled" : ""}>Lock judgment &amp; reveal context</button>
+      </div>
+    `;
+  }
+
+  if (s === 2) {
+    const choicesHtml = CLASSIFICATIONS.map(opt => `
+      <button type="button" class="choice-btn ${state.finalChoice === opt.value ? "selected" : ""}" data-final="${escapeHtml(opt.value)}">
+        <strong>${escapeHtml(opt.value)}</strong>
+        <span>${escapeHtml(opt.sub)}</span>
+      </button>
+    `).join("");
+
+    return `
+      <div class="panel">
+        ${stepHeader}
+        <h3>Step 2: Review clinical context</h3>
+        <div class="callout"><strong>Clinical context:</strong>\n${escapeHtml(c.clinicalContext)}</div>
+        <p class="muted">Your blind classification was <strong>${escapeHtml(state.blindChoice)}</strong>. Now that you have the clinical context, confirm or update your judgment:</p>
+        <div class="choice-grid">${choicesHtml}</div>
+        <label class="field">What changed and why? (or why your judgment stayed the same)
+          <textarea id="shift-reason" placeholder="Explain how the clinical history confirmed, narrowed, or changed your interpretation...">${escapeHtml(state.shiftReason)}</textarea>
+        </label>
+        ${evidenceField(c, "final", state.finalEvidence)}
+        <div class="control-row">
+          <button type="button" id="btn-finish-review" ${!state.finalChoice ? "disabled" : ""}>Complete &amp; view outcome</button>
+          <button type="button" class="secondary" id="btn-back-step1">Back</button>
+        </div>
+      </div>
+    `;
+  }
+
+  const changed = state.blindChoice !== state.finalChoice;
+  return `
+    <div class="panel">
+      ${stepHeader}
+      <h3>Step 3: Diagnostic shift summary</h3>
+      <div class="compare-box">
+        <div class="compare-card">
+          <span class="badge">Blind read</span>
+          <h3 style="margin:8px 0 4px">${escapeHtml(state.blindChoice)}</h3>
+          <p class="muted" style="margin:0">${escapeHtml(state.blindNotes || "No notes recorded.")}</p>
+        </div>
+        <div class="compare-card">
+          <span class="badge">Post-context read</span>
+          <h3 style="margin:8px 0 4px">${escapeHtml(state.finalChoice)}</h3>
+          <p class="muted" style="margin:0">${changed ? "Judgment changed after clinical context." : "Judgment remained consistent."}</p>
+        </div>
+      </div>
+      <div class="callout"><strong>Your reflection:</strong>\n${escapeHtml(state.shiftReason || "No reflection entered.")}</div>
+      <h3>FPX evidence assessment</h3>
+      <div class="fpx-results">
+        ${renderFpxStage("Blind read", assessCall(c, state.blindChoice, state.blindEvidence, "blind"))}
+        ${renderFpxStage("Post-context read", assessCall(c, state.finalChoice, state.finalEvidence, "final"))}
+      </div>
+      <p class="muted">This assessment uses the selected evidence and the case author’s reference. The written reflection is recorded for discussion.</p>
+      ${c.referenceClassification || c.teachingPoint ? `
+        <div class="callout">
+          ${c.referenceClassification ? `<strong>Author reference classification:</strong> ${escapeHtml(c.referenceClassification)}\n\n` : ""}
+          ${c.teachingPoint ? `<strong>Teaching point:</strong>\n${escapeHtml(c.teachingPoint)}` : ""}
+        </div>
+      ` : ""}
+      <div class="control-row">
+        <button type="button" id="btn-export-session">Download session record (.json)</button>
+        <button type="button" class="secondary" id="btn-restart-case">Retry case</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderAuthorView() {
+  const d = state.authorDraft;
+  const refOptions = ["", ...CLASSIFICATIONS.map(c => c.value)].map(val => `
+    <option value="${escapeHtml(val)}" ${d.referenceClassification === val ? "selected" : ""}>${val || "None (open-ended discussion)"}</option>
+  `).join("");
+
+  appEl.innerHTML = `
+    <div class="panel">
+      <h2>Create teaching case</h2>
+      <p class="muted">Upload a fictional or de-identified image and enter the clinical context. Download a portable <code>.json</code> case file to share with trainees.</p>
+      <div class="grid">
+        <div>
+          <label class="field">Case title
+            <input type="text" id="auth-title" value="${escapeHtml(d.title)}" placeholder="e.g., Right upper zone ring shadow">
+          </label>
+          <label class="field">Subtitle / source note
+            <input type="text" id="auth-subtitle" value="${escapeHtml(d.subtitle)}" placeholder="e.g., De-identified teaching case">
+          </label>
+          <label class="field">Modality / view
+            <input type="text" id="auth-modality" value="${escapeHtml(d.modality)}" placeholder="e.g., Chest Radiograph (PA)">
+          </label>
+          <label class="field">Radiograph image file
+            <input type="file" id="auth-image" accept="image/*">
+          </label>
+          ${d.imageDataUrl ? `<div class="viewer-frame" style="aspect-ratio:16/10;margin-top:10px"><img src="${escapeHtml(d.imageDataUrl)}" alt="Preview"></div>` : ""}
+        </div>
+        <div>
+          <label class="field">Clinical context (revealed in Step 2)
+            <textarea id="auth-context" placeholder="Age, presenting symptoms, relevant history, or lab values...">${escapeHtml(d.clinicalContext)}</textarea>
+          </label>
+          <label class="field">Reference classification (optional, shown in Step 3)
+            <select id="auth-ref">${refOptions}</select>
+          </label>
+          <label class="field">FPX image observation<input id="auth-image-evidence" value="${escapeHtml(d.imageEvidence || "")}"></label>
+          <label class="field">Call supported by the image observation<select id="auth-image-call">${["", ...CLASSIFICATIONS.map(c => c.value)].map(value => `<option value="${value}" ${d.imageSupportedCall === value ? "selected" : ""}>${value || "Unspecified"}</option>`).join("")}</select></label>
+          <label class="field">Additional evidence supporting the reference call<input id="auth-context-evidence" value="${escapeHtml(d.contextEvidence || "")}"></label>
+          <label class="field">Teaching point / debrief note (shown in Step 3)
+            <textarea id="auth-teaching" placeholder="Key takeaway, pitfall, or anatomical correlation...">${escapeHtml(d.teachingPoint)}</textarea>
+          </label>
+          <div class="control-row" style="margin-top:16px">
+            <button type="button" id="btn-preview-case" ${!d.imageDataUrl ? "disabled" : ""}>Preview in training mode</button>
+            <button type="button" class="secondary" id="btn-download-case" ${!d.imageDataUrl ? "disabled" : ""}>Download case file (.json)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("auth-title").addEventListener("input", e => { d.title = e.target.value; });
+  document.getElementById("auth-subtitle").addEventListener("input", e => { d.subtitle = e.target.value; });
+  document.getElementById("auth-modality").addEventListener("input", e => { d.modality = e.target.value; });
+  document.getElementById("auth-context").addEventListener("input", e => { d.clinicalContext = e.target.value; });
+  document.getElementById("auth-ref").addEventListener("change", e => { d.referenceClassification = e.target.value; });
+  for (const [id, field] of [["auth-image-evidence","imageEvidence"],["auth-image-call","imageSupportedCall"],["auth-context-evidence","contextEvidence"]]) {
+    document.getElementById(id).addEventListener("input", e => { d[field] = e.target.value; });
+  }
+  document.getElementById("auth-teaching").addEventListener("input", e => { d.teachingPoint = e.target.value; });
+
+  document.getElementById("auth-image").addEventListener("change", e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      d.imageDataUrl = reader.result;
+      setStatus(`Loaded image "${file.name}".`);
+      render();
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById("btn-preview-case").addEventListener("click", () => {
+    loadCase({ ...d }, "Previewing custom teaching case.");
+  });
+
+  document.getElementById("btn-download-case").addEventListener("click", () => {
+    const slug = (d.title || "fpx-teaching-case").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const payload = {
+      schema: "fpx-radiology-case-v1",
+      id: slug + "-" + Date.now(),
+      title: d.title || "Untitled teaching case",
+      subtitle: d.subtitle || "De-identified teaching case",
+      modality: d.modality || "Radiograph",
+      imageDataUrl: d.imageDataUrl,
+      clinicalContext: d.clinicalContext || "No clinical history provided.",
+      referenceClassification: d.referenceClassification,
+      teachingPoint: d.teachingPoint,
+      imageEvidence: d.imageEvidence || "",
+      imageSupportedCall: d.imageSupportedCall || "",
+      contextEvidence: d.contextEvidence || ""
+    };
+    downloadJson(`${slug || "fpx-case"}.json`, payload);
+    setStatus("Downloaded portable .json case file.");
+  });
+}
+
+function attachImageSwapHandler(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    loadCase({imageDataUrl: reader.result, title: "New image review"}, "Image replaced. Create a teaching case to add matching context and an FPX reference.");
+  };
+  reader.readAsDataURL(file);
+}
+
+function render() {
+  updateNavButtons();
+
+  if (state.mode === "author") {
+    renderAuthorView();
+    return;
+  }
+
+  appEl.innerHTML = `<div class="grid">${renderViewerColumn()}${renderWorkflowColumn()}</div>`;
+
+  const quickInput = document.getElementById("quick-img-input");
+  if (quickInput) {
+    quickInput.addEventListener("change", e => attachImageSwapHandler(e.target.files && e.target.files[0]));
+  }
+
+  const imgEl = document.getElementById("radiograph-img");
+  if (imgEl) {
+    imgEl.addEventListener("error", () => {
+      state.imageMissing = true;
+      setStatus("No bundled image file found—select an image below to begin.");
+      render();
+    });
+    applyViewerTransform();
+
+    document.getElementById("ctrl-brightness").addEventListener("input", e => {
+      state.viewer.brightness = Number(e.target.value);
+      document.getElementById("val-brightness").textContent = `${state.viewer.brightness}%`;
+      applyViewerTransform();
+    });
+
+    document.getElementById("ctrl-contrast").addEventListener("input", e => {
+      state.viewer.contrast = Number(e.target.value);
+      document.getElementById("val-contrast").textContent = `${state.viewer.contrast}%`;
+      applyViewerTransform();
+    });
+
+    document.getElementById("btn-invert").addEventListener("click", () => {
+      state.viewer.invert = !state.viewer.invert;
+      render();
+    });
+
+    document.getElementById("btn-zoom-in").addEventListener("click", () => {
+      state.viewer.zoom = Math.min(4, +(state.viewer.zoom + 0.25).toFixed(2));
+      document.getElementById("val-zoom").textContent = `${Math.round(state.viewer.zoom * 100)}%`;
+      applyViewerTransform();
+    });
+
+    document.getElementById("btn-zoom-out").addEventListener("click", () => {
+      state.viewer.zoom = Math.max(0.5, +(state.viewer.zoom - 0.25).toFixed(2));
+      document.getElementById("val-zoom").textContent = `${Math.round(state.viewer.zoom * 100)}%`;
+      applyViewerTransform();
+    });
+
+    document.getElementById("btn-reset-view").addEventListener("click", () => {
+      resetViewer();
+      render();
+    });
+
+    const swapBtn = document.getElementById("btn-swap-img");
+    const swapInput = document.getElementById("swap-img-input");
+    swapBtn.addEventListener("click", () => swapInput.click());
+    swapInput.addEventListener("change", e => attachImageSwapHandler(e.target.files && e.target.files[0]));
+
+    const frame = document.getElementById("viewer-frame");
+    let dragging = false;
+    let startX = 0;
+    let startY = 0;
+    frame.addEventListener("pointerdown", e => {
+      dragging = true;
+      startX = e.clientX - state.viewer.panX;
+      startY = e.clientY - state.viewer.panY;
+      frame.setPointerCapture(e.pointerId);
+    });
+    frame.addEventListener("pointermove", e => {
+      if (!dragging) return;
+      state.viewer.panX = e.clientX - startX;
+      state.viewer.panY = e.clientY - startY;
+      applyViewerTransform();
+    });
+    frame.addEventListener("pointerup", () => { dragging = false; });
+    frame.addEventListener("pointercancel", () => { dragging = false; });
+  }
+
+  document.querySelectorAll("[data-blind]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.blindChoice = btn.getAttribute("data-blind");
+      render();
+    });
+  });
+
+  for (const [stage, field] of [["blind","blindEvidence"],["final","finalEvidence"]]) {
+    document.getElementById("evidence-" + stage)?.addEventListener("change", e => { state[field] = e.target.value; });
+  }
+
+  const blindNotesEl = document.getElementById("blind-notes");
+  if (blindNotesEl) {
+    blindNotesEl.addEventListener("input", e => { state.blindNotes = e.target.value; });
+  }
+
+  const lockBtn = document.getElementById("btn-lock-blind");
+  if (lockBtn) {
+    lockBtn.addEventListener("click", () => {
+      state.finalChoice = state.blindChoice;
+      state.step = 2;
+      render();
+    });
+  }
+
+  document.querySelectorAll("[data-final]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.finalChoice = btn.getAttribute("data-final");
+      render();
+    });
+  });
+
+  const shiftReasonEl = document.getElementById("shift-reason");
+  if (shiftReasonEl) {
+    shiftReasonEl.addEventListener("input", e => { state.shiftReason = e.target.value; });
+  }
+
+  const backBtn = document.getElementById("btn-back-step1");
+  if (backBtn) {
+    backBtn.addEventListener("click", () => {
+      state.step = 1;
+      render();
+    });
+  }
+
+  const finishBtn = document.getElementById("btn-finish-review");
+  if (finishBtn) {
+    finishBtn.addEventListener("click", () => {
+      state.step = 3;
+      render();
+    });
+  }
+
+  const restartBtn = document.getElementById("btn-restart-case");
+  if (restartBtn) {
+    restartBtn.addEventListener("click", () => {
+      state.step = 1;
+      state.blindChoice = "";
+      state.blindNotes = "";
+  state.blindEvidence = "";
+  state.finalEvidence = "";
+      state.finalChoice = "";
+      state.shiftReason = "";
+      resetViewer();
+      render();
+    });
+  }
+
+  const exportSessionBtn = document.getElementById("btn-export-session");
+  if (exportSessionBtn) {
+    exportSessionBtn.addEventListener("click", () => {
+      const record = {
+        schema: "fpx-radiology-session-v1",
+        completedAt: new Date().toISOString(),
+        caseId: state.currentCase.id,
+        caseTitle: state.currentCase.title,
+        blindClassification: state.blindChoice,
+        blindNotes: state.blindNotes,
+        postContextClassification: state.finalChoice,
+        judgmentChanged: state.blindChoice !== state.finalChoice,
+        reflection: state.shiftReason,
+        blindEvidence: state.blindEvidence || "",
+        finalEvidence: state.finalEvidence || "",
+        fpx: {
+          blind: assessCall(state.currentCase, state.blindChoice, state.blindEvidence, "blind"),
+          final: assessCall(state.currentCase, state.finalChoice, state.finalEvidence, "final")
+        }
+      };
+      downloadJson(`fpx-session-${Date.now()}.json`, record);
+      setStatus("Downloaded completed session record.");
+    });
+  }
+}
+
+document.getElementById("nav-review").addEventListener("click", () => {
+  state.mode = "review";
+  render();
+});
+
+document.getElementById("nav-author").addEventListener("click", () => {
+  state.mode = "author";
+  render();
+});
+
+document.getElementById("nav-open").addEventListener("click", () => {
+  fileInputEl.click();
+});
+
+fileInputEl.addEventListener("change", e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      loadCase(parsed, `Opened case file "${file.name}".`);
+    } catch (err) {
+      setStatus("Could not read that .json file. Please select a valid FPX case file.");
+    }
+    fileInputEl.value = "";
+  };
+  reader.readAsText(file);
+});
+
+render();
+</script>
+</body>
+</html>
